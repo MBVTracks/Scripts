@@ -1,9 +1,25 @@
 import random
 import flpianoroll as flp
 
-total_notes = flp.score.noteCount
+#Funcion para crear la ventana que permita visualizar knobs (perillas).
 
-for i in range(total_notes):
-    note = flp.score.getNote(i)
-    random_velocity = random.uniform(0.5, 0.9)
-    note.velocity = random_velocity
+def createDialog():
+    form = flp.ScriptDialog('Tittle', 'Description')
+
+    #Añade un knob de entrada con unos valores.
+    form.AddInputKnob('Int', 0.2, 0.0, 0.5)
+    return form
+
+#Función que se encarga de añadir el valor dado por el knob.
+def apply(form):
+    intent = form.GetInputValue('Int')
+    total_notes = flp.score.noteCount
+    random.seed(0)
+
+    for i in range(total_notes):
+        note = flp.score.getNote(i)
+        random_velocity = random.uniform(
+            0.8 - intent, 
+            0.8 + intent
+        )
+        note.velocity = random_velocity

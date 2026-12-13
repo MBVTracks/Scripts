@@ -1,0 +1,9 @@
+import random
+import flpianoroll as flp
+
+total_notes = flp.score.noteCount
+
+for i in range(total_notes):
+    note = flp.score.getNote(i)
+    random_velocity = random.uniform(0.5, 0.9)
+    note.velocity = random_velocity

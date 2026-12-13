@@ -6,20 +6,29 @@ import flpianoroll as flp
 def createDialog():
     form = flp.ScriptDialog('Tittle', 'Description')
 
-    #Añade un knob de entrada con unos valores.
+    #Añade dos knobs: Velocity (volumen) y Time (tiempo).
     form.AddInputKnob('Int', 0.2, 0.0, 0.5)
+    form.AddInputKnobInt('Time', 5, 0, 20)
     return form
 
 #Función que se encarga de añadir el valor dado por el knob.
 def apply(form):
+    #Obtiene los valores de los knobs.
     intent = form.GetInputValue('Int')
+    time_shift = form.GetInputValue('Time')
+
+    #Obtiene el total de notas del piano roll.
     total_notes = flp.score.noteCount
     random.seed(0)
 
     for i in range(total_notes):
         note = flp.score.getNote(i)
+        random_time = random.randint(-time_shift, time_shift)
+
         random_velocity = random.uniform(
             0.8 - intent, 
             0.8 + intent
         )
+
         note.velocity = random_velocity
+        note.time = max(0, note.time + random_time)

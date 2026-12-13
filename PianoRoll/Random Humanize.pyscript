@@ -2,9 +2,8 @@ import random
 import flpianoroll as flp
 
 #Funcion para crear la ventana que permita visualizar knobs (perillas).
-
 def createDialog():
-    form = flp.ScriptDialog('Tittle', 'Description')
+    form = flp.ScriptDialog('Random Humanize', 'Just put some random values into velocity and time.')
 
     #Añade dos knobs: Velocity (volumen) y Time (tiempo).
     form.AddInputKnob('Int', 0.2, 0.0, 0.5)

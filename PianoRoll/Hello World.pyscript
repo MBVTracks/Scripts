@@ -1,0 +1,10 @@
+import flpianoroll as flp
+
+note = flp.Note()
+note.number = 60
+note.time = 0
+
+tick = flp.score.PPQ
+note.length = tick
+
+flp.score.addNote(note)

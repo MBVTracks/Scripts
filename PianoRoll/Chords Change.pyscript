@@ -6,7 +6,7 @@ def createDialog():
     form = flp.ScriptDialog('Chords Inversion', 'Switch every note of the chord by inversion.')
 
     #Knob.
-    form.AddInputKnobInt('Inv', 0, -4, 4)
+    form.AddInputKnobInt('Inv', 0, -4, 4, 0)
     return form
 
 def apply(form):

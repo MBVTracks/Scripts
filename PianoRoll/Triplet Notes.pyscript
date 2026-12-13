@@ -1,0 +1,34 @@
+import flpianoroll as flp
+
+notes_to_split = []
+notes_to_delete = []
+total_notes = flp.score.noteCount
+
+#Recorre las notas del piano roll.
+for i in range(total_notes):
+    note = flp.score.getNote(i)
+
+    #Añade a la lista las notas seleccionadas unicamente.
+    if(note.selected):
+        notes_to_split.append(note)
+        notes_to_delete.append(i)
+
+#Recorre el listado de las notas seleccionadas y las divide en 3.
+for note in notes_to_split:
+    new_duration = note.length // 3
+
+    for j in range(3):
+        #Se crea una nota nueva.
+        new_note = flp.Note()
+        #Se le pasa los atributos de la nota seleccionada anteriormente.
+        new_note.number = note.number
+        new_note.velocity = note.velocity
+        new_note.length = new_duration
+        new_note.time = note.time + (j * new_duration)
+        #Se añade al score.
+        flp.score.addNote(new_note)
+
+#Recorre el listado de las notas seleccionadas para borrar.
+for z in reversed(notes_to_delete):
+    #Borra la nota por el indice recorrido.
+    flp.score.deleteNote(z)

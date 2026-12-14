@@ -93,9 +93,9 @@ def apply(form):
                 #Se añade al listado de notas de bajo declarado al principio del script.
                 bass_notes.append(bass)
 
-    #Borra todas las notas originales (los acordes completos) del Piano Roll actual para dejarlo vacío. 
-    flp.score.clear()
+        #Borra todas las notas originales (los acordes completos) del Piano Roll actual para dejarlo vacío. 
+        flp.score.clear()
 
-    #Recorre la lista de notas de bajo generadas y las dibuja una por una en el Piano Roll.
-    for b in bass_notes:
-        flp.score.addNote(b)
+        #Recorre la lista de notas de bajo generadas y las dibuja una por una en el Piano Roll.
+        for b in bass_notes:
+            flp.score.addNote(b)

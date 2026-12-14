@@ -1,63 +1,101 @@
 import flpianoroll as flp
 
-#Diccionario para agrupar los distintos acordes por su clave-valor (tiempo que inicia una nota-lista de notas).
-chords = {}
+#Ventana de selección.
+def createDialog():
+    #Titulo y descripcion de la ventana.
+    form = flp.ScriptDialog('Bass Extractor', 'A powerful tool to print the bass by chords or poliphony notes.\n0 -> 1/8 (Quaver)\n1 -> 1/4 (Quarter)\n2 -> 1/2 (Half)\n3 -> 1/1 (Whole)')
 
-#Recorre el total de notas del score (partitura).
-for i in range(flp.score.noteCount):
-    #Se obtiene la nota.
-    note = flp.score.getNote(i)
+    #Knob. Empieza con el valor 1 por defecto (quarter/negra) y se mueve desde 0 (quaver/corchea) a 3 (half note/blanca).
+    form.AddInputKnobInt('Mode', 1, 0, 3)
+    return form
     
-    #Si el inicio de la nota no se encuentra en el diccionario de acordes 'chords', se crea para la clave 'note.time' una lista vacia '[]'. 
-    if (note.time not in chords):
-        chords[note.time] = []
+def apply(form):
+    #Se guardan todas las notas en una lista.
+    notes = [flp.score.getNote(i) for i in range(flp.score.noteCount)]
 
-    #Añade el inicio de la nota (note.time) dentro de la lista del acorde correspondiente .
-    chords[note.time].append(note)
+    #Comprueba si la lista de notas es distinta o mayor que 0, para seguir con el programa. 
+    if len(notes) > 0:
+        #Se está clasifica el step según el modo que se elija en la variable durations.
+        mode = form.GetInputValue('Mode')
+        ppq = flp.score.PPQ
+        durations = [ppq // 2, ppq, ppq * 2, ppq * 4]
+        step = durations[mode]
+   
+        end_time = 0
 
-#Registro donde aparece se van a pintar las notas del bajo (24 = C2).
-octave = 24
-bass_notes =  []
+        #Comprueba donde termina cada nota (n.time es el inicio de una nota n.length es la longitud de esa nota).
+        for n in notes:
+            note_end = n.time + n.length
+            #Si esta nota termina más tarde que la anterior, la variable end_time se actualiza.
+            if note_end > end_time:
+                end_time = note_end
 
-#Recorre cada acorde agrupado en el diccionario, separando el inicio de la nota (clave) y su lista de notas (valor).
-for time, chord_notes in chords.items():
-    #Reduce las notas del acorde a números del 0 al 11 (0=Do, 1=Do#... 11=Si) eliminando duplicados de octava.
-    pitch_classes = {n.number % 12 for n in chord_notes}
-    #Toma provisionalmente la primera nota del acorde.
-    best_note = chord_notes[0]
-    best_score = -1
+        #Registro sobre el que el bajo va a oscilar (24 = C2)
+        octave = 24
+        bass_notes =  []
 
-    #Recorre una por una cada nota individual (n) del acorde actual para evaluarla como posible nota raíz.
-    for n in chord_notes:
-        #Calcula el resto de dividir entre 12 para saber qué nota es (0-11) ignorando su octava.
-        pc = n.number % 12
-        #Contador que puntua según los condicionales 'if' siguientes.
-        score = 0
+        #Recorre desde el inicio (0) hasta el final de la última nota (end_time) de la partitura, siguiendo los pasos dados anteriormente por el knob (step).
+        for current_time in range(0, end_time, step):
+            #Se crea una lista vacía para guardar las notas que suenan en este cajón de tiempo.
+            chord_notes = []
 
-        #Suma 7 semitonos (una quinta justa) y usa '% 12' para dar la vuelta si pasa de 11; si esa nota existe en el acorde, suma 3 puntos.
-        if ((pc + 7) % 12) in pitch_classes:
-            score += 3
-        #Comprueba si existe su tercera mayor (+4 semitonos) o su tercera menor (+3 semitonos) dentro del acorde; si es así, suma 2 puntos.
-        if (((pc + 4) % 12) in pitch_classes) or (((pc + 3) % 12) in pitch_classes):
-            score += 2
-        #Si los puntos de esta nota superan el récord anterior, guarda su puntuación y la marca como la nueva nota raíz ganadora.    
-        if (score > best_score):
-            best_score = score
-            best_note = n
-    
-    #Extrae la nota base (0-11) de la ganadora, la suma a la octava grave elegida (24), copia tiempo/duración/volumen y la guarda en la lista final.
-    root_pc = best_note.number % 12
-    new_number = octave + root_pc
-    bass = flp.Note()
-    bass.number = new_number
-    bass.time = best_note.time
-    bass.length = best_note.length
-    bass.velocity = best_note.velocity
-    bass_notes.append(bass)
+            #Revisa todas las notas del patrón una por una.
+            for n in notes:
+                #Esa condición if es la captura tanto las notas que empiezan justo en ese cajón de tiempo como las notas largas que vienen sonando desde compases anteriores.
+                if n.time < current_time + step and (n.time + n.length) > current_time:
+                    chord_notes.append(n)
 
-#Borra todas las notas originales (los acordes completos) del Piano Roll actual para dejarlo vacío. 
-flp.score.clear()
+            #Si hay al menos una nota sonando en este bloque de tiempo, buscamos la raíz.
+            if len(chord_notes) > 0:
+                #Se crea una lista nueva que agrupe las notas del acorde desde el rango 0 (Do) al rango 11 (Si), pasando por todos los intermedios.
+                pitch_classes = []
 
-#Recorre la lista de notas de bajo generadas y las dibuja una por una en el Piano Roll.
-for b in bass_notes:
-    flp.score.addNote(b)
+                #Revisa las notas que se encuentran en el bloque de tiempo anterior (chord_notes).
+                for n in chord_notes:
+                    #Se calcula la division entre 12 de todas las notas hasta obtener el resto que las agrupa entre los rangos del 0 al 11.
+                    pc = n.number % 12
+                    pitch_classes.append(pc)
+
+                #Se presupone que la nota raiz del indice 0 como la nota candidata para ser representada en la partitura.
+                best_note = chord_notes[0]
+                best_score = -1
+
+                #Se recorre la lista de las notas de los acordes.
+                for n in chord_notes:
+                    pc = n.number % 12
+                    score = 0
+
+                    #Comprueba si existe su quinta justa (+ 7 semitonos), dentro del acorde. Si es asi suma 3 puntos.
+                    if ((pc + 7) % 12) in pitch_classes:
+                        score += 3
+                    #Comprueba si existe su tercera mayor (+ 4 semitonos) o su tercera menor (+ 3 semitonos) dentro del acorde. Si es asi, suma 2 puntos.
+                    if (((pc + 4) % 12) in pitch_classes) or (((pc + 3) % 12) in pitch_classes):
+                        score += 2
+                    #Si los puntos de esta nota superan el récord anterior, guarda su puntuación y la marca como la nueva nota raíz ganadora.    
+                    if (score > best_score):
+                        best_score = score
+                        best_note = n
+
+                #Vuelve a calcular el resto de dividir entre 12 sobre la nota ganadora. Hacer % 12 quita la octava original de la nota ganadora y 
+                #la deja en un número limpio del 0 al 11.
+                root_pc = best_note.number % 12
+                #Suma el numero al registro de 'octave', para colocar la nota justo en la octava elegida.
+                new_number = octave + root_pc
+
+                #Se crea la nota nueva y se intercambian los atributos con las variables anteriores.
+                bass = flp.Note()
+                #Number es el atributo de la nota en la notacion MIDI (por ejemplo, Do = 60).
+                bass.number = new_number
+                bass.time = current_time
+                bass.length = step
+                bass.velocity = best_note.velocity
+
+                #Se añade al listado de notas de bajo declarado al principio del script.
+                bass_notes.append(bass)
+
+    #Borra todas las notas originales (los acordes completos) del Piano Roll actual para dejarlo vacío. 
+    flp.score.clear()
+
+    #Recorre la lista de notas de bajo generadas y las dibuja una por una en el Piano Roll.
+    for b in bass_notes:
+        flp.score.addNote(b)

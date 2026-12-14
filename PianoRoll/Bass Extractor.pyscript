@@ -1,0 +1,63 @@
+import flpianoroll as flp
+
+#Diccionario para agrupar los distintos acordes por su clave-valor (tiempo que inicia una nota-lista de notas).
+chords = {}
+
+#Recorre el total de notas del score (partitura).
+for i in range(flp.score.noteCount):
+    #Se obtiene la nota.
+    note = flp.score.getNote(i)
+    
+    #Si el inicio de la nota no se encuentra en el diccionario de acordes 'chords', se crea para la clave 'note.time' una lista vacia '[]'. 
+    if (note.time not in chords):
+        chords[note.time] = []
+
+    #Añade el inicio de la nota (note.time) dentro de la lista del acorde correspondiente .
+    chords[note.time].append(note)
+
+#Registro donde aparece se van a pintar las notas del bajo (24 = C2).
+octave = 24
+bass_notes =  []
+
+#Recorre cada acorde agrupado en el diccionario, separando el inicio de la nota (clave) y su lista de notas (valor).
+for time, chord_notes in chords.items():
+    #Reduce las notas del acorde a números del 0 al 11 (0=Do, 1=Do#... 11=Si) eliminando duplicados de octava.
+    pitch_classes = {n.number % 12 for n in chord_notes}
+    #Toma provisionalmente la primera nota del acorde.
+    best_note = chord_notes[0]
+    best_score = -1
+
+    #Recorre una por una cada nota individual (n) del acorde actual para evaluarla como posible nota raíz.
+    for n in chord_notes:
+        #Calcula el resto de dividir entre 12 para saber qué nota es (0-11) ignorando su octava.
+        pc = n.number % 12
+        #Contador que puntua según los condicionales 'if' siguientes.
+        score = 0
+
+        #Suma 7 semitonos (una quinta justa) y usa '% 12' para dar la vuelta si pasa de 11; si esa nota existe en el acorde, suma 3 puntos.
+        if ((pc + 7) % 12) in pitch_classes:
+            score += 3
+        #Comprueba si existe su tercera mayor (+4 semitonos) o su tercera menor (+3 semitonos) dentro del acorde; si es así, suma 2 puntos.
+        if (((pc + 4) % 12) in pitch_classes) or (((pc + 3) % 12) in pitch_classes):
+            score += 2
+        #Si los puntos de esta nota superan el récord anterior, guarda su puntuación y la marca como la nueva nota raíz ganadora.    
+        if (score > best_score):
+            best_score = score
+            best_note = n
+    
+    #Extrae la nota base (0-11) de la ganadora, la suma a la octava grave elegida (24), copia tiempo/duración/volumen y la guarda en la lista final.
+    root_pc = best_note.number % 12
+    new_number = octave + root_pc
+    bass = flp.Note()
+    bass.number = new_number
+    bass.time = best_note.time
+    bass.length = best_note.length
+    bass.velocity = best_note.velocity
+    bass_notes.append(bass)
+
+#Borra todas las notas originales (los acordes completos) del Piano Roll actual para dejarlo vacío. 
+flp.score.clear()
+
+#Recorre la lista de notas de bajo generadas y las dibuja una por una en el Piano Roll.
+for b in bass_notes:
+    flp.score.addNote(b)

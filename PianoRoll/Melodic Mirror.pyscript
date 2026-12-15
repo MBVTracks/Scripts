@@ -1,0 +1,31 @@
+import flpianoroll as flp
+
+#Lista vacia.
+notes = []
+#Listado con todas las notas del piano roll.
+total_notes = flp.score.noteCount
+
+#Recorre la lista del total de notas.
+for i in range(total_notes):
+    note = flp.score.getNote(i)
+    #Si se han seleccionado una o varias notas las añade a la lista vacia.
+    if note.selected:
+        notes.append(note)
+
+#Si no se ha seleccionado ninguna nota.
+if len(notes) == 0:
+    #Se recorre nuevamente la lista total de notas y se añade a la lista vacia todas las notas de la partitura.
+    for j in range(total_notes):
+        notes.append(flp.score.getNote(j))
+
+#Si el total de notas es mayor que 1, hace el espejo de esa melodia, primero las ordena por el tiempo de inicio y luego axis toma el primer elemento de la lista.
+if len(notes) > 1:
+    notes.sort(key=lambda n: n.time)
+    axis = notes[0].number
+
+    #Se recorre la lista ya cargada de las notas y se ponen limite de notas tanto por abajo como por arriba para que no se excedan al pintarse.
+    for note in notes:
+        #Aquí hace la inversion de las notas.
+        new_number = (2 * axis) - note.number
+        new_number = max(0, min(131, new_number))
+        note.number = new_number

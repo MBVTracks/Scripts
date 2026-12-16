@@ -1,31 +1,113 @@
 import flpianoroll as flp
 
-#Lista vacia.
+#Lista vacia. Aqui iran las notas a las que se les va a aplicar la inversion.
 notes = []
-#Listado con todas las notas del piano roll.
+#Listado de todas las notas del piano roll.
 total_notes = flp.score.noteCount
 
-#Recorre la lista del total de notas.
+#Recorre la lista del total de notas del piano roll.
 for i in range(total_notes):
     note = flp.score.getNote(i)
-    #Si se han seleccionado una o varias notas las añade a la lista vacia.
+    #Si se han seleccionado una o varias notas las añade a la lista vacia 'notes'.
     if note.selected:
         notes.append(note)
 
 #Si no se ha seleccionado ninguna nota.
 if len(notes) == 0:
-    #Se recorre nuevamente la lista total de notas y se añade a la lista vacia todas las notas de la partitura.
+    #Se recorre nuevamente la lista total de notas del piano roll y se añade a la lista vacia todas las notas de la partitura.
     for j in range(total_notes):
         notes.append(flp.score.getNote(j))
 
-#Si el total de notas es mayor que 1, hace el espejo de esa melodia, primero las ordena por el tiempo de inicio y luego axis toma el primer elemento de la lista.
+#Si el total de notas de la lista es mayor que 1, hace el espejo de esa melodia, primero ordena la lista por el tiempo de inicio 'time' y 
+#luego la variable 'axis' toma el primer elemento de la lista 'notes'.
 if len(notes) > 1:
     notes.sort(key=lambda n: n.time)
     axis = notes[0].number
 
-    #Se recorre la lista ya cargada de las notas y se ponen limite de notas tanto por abajo como por arriba para que no se excedan al pintarse.
+    used_pitch_classes = []
+
+    #Se recorre la lista 'notes' ya cargada.
     for note in notes:
-        #Aquí hace la inversion de las notas.
-        new_number = (2 * axis) - note.number
-        new_number = max(0, min(131, new_number))
-        note.number = new_number
+        #Aqui se saca la nota pura (al hacer % 12 se obtiene el resto de 'number' que es el registro y se pasa de Do3 a Do por ejemplo).
+        #number es el atributo que define en que notacion MIDI se encuentra una determinada nota (36 (Do3), 72 (Do6), etc)
+        pitch_class = note.number % 12 
+        if pitch_class not in used_pitch_classes: 
+            #Si esa nota no se encuentra en el listado 'used_pitch_classes', se añade.
+            used_pitch_classes.append(pitch_class)  
+
+    #Se declaran las escalas, que son el modelo que va a seguir el algoritmo para revertir las notas segun la regla de cada escala.
+    #Esto conecta con el listado 'used_pitch_classes', donde se encuentran las notas en el registro puro (0-11), permitiendo seguir la regla de la escala.
+    escales = [
+        #Mayor.
+        [0, 2, 4, 5, 7, 9, 11],
+        #Menor natural. 
+        [0, 2, 3, 5, 7, 8, 10]
+        ]
+
+    #Esta variable sirve para buscar la tonalidad, por eso coge la variable 'axis' que contiene el primer elemento del listado de notas 'notes' y
+    #vuelve a dejar la nota en el registro puro (con el resto % 12).
+    root_guess = axis % 12
+
+    #Es una variable de seguridad. En caso de que las notas escritas no encajen con el molde de las escalas, se lanza esta variable para que se pueda
+    #ejecutar el script.
+    detected_scale = used_pitch_classes
+
+    #Se obtiene solo un elemento de esta lista que es la tonica de las notas generadas.
+    roots_to_try = [root_guess]
+
+    #Posteriormente se rellena el listado, por si la melodia empieza en otra nota del acorde en lugar de el de tonica.
+    for r in range(12):
+        if r != root_guess:
+            roots_to_try.append(r)
+
+    found = False
+
+    #Este bloque sirve para averiguar en que tonalidad se encuentra el fraseo.
+    for r in roots_to_try:
+        for pattern in escales:
+            #Condicion verdadera, por lo que se entra al bucle siguiente.
+            if not found:
+                candidate_scale = []
+                for step in pattern:
+                    #Se toma el 'molde' de la escala y se transporta a la raiz 'r'.
+                    #Por ejemplo si se esta probando Sol (r = 7), con el molde de la escala 'Mayor', suma 7 a cada salto y usa % 12 para invertir
+                    #la nota que pase de 11.
+                    candidate_scale.append((step + r) % 12)
+
+                #Comprueba si el listado 'used_pitch_classes' cabe en 'canidate_scale'. Si encaja se cambia 'found' por 'True' y sale del bucle.
+                if all(pc in candidate_scale for pc in used_pitch_classes):
+                    detected_scale = candidate_scale
+                    found = True
+
+    #Se crea una lista vacia para que se represente las teclas validas de la escala ya generada posteriormente.                          
+    scale_ladder = []
+
+    #Recorre las 132 teclas del piano roll.
+    for z in range(132):
+        #Deja la nota 'z' en estado puro (% 12) y comprueba si esta se encuentra en el listado de 'detected_scale', de ser así se añade a 
+        #'scale_ladder'.
+        if (z % 12) in detected_scale:
+            scale_ladder.append(z)
+
+    #Devuelve la posición de la melodia original. 
+    axis_index = scale_ladder.index(axis)
+
+    for note in notes:
+        #Busca en que posicion esta situado el indice del listado para reflejarlo hacia el lado opuesto. 
+        note_index = scale_ladder.index(note.number)
+
+        #Calcula la melodia opuesta mediante el eje 'axis_index' y pone los topes para no salirse de los limites (max, min).
+        mirror_index = (2 * axis_index) - note_index
+        mirror_index = max(0, min(len(scale_ladder) - 1, mirror_index))
+
+        #Se crea una nota nueva, y posteriormente 'scale_ladder[mirror_index]', se encarga de el numero de tecla MIDI guardado al atributo 'number'.
+        new_note = flp.Note()
+        new_note.number = scale_ladder[mirror_index]
+
+        #Se igualan los atributos restantes de la nota.
+        new_note.time = note.time
+        new_note.length = note.length
+        new_note.velocity = note.velocity
+
+        #Se añaden al score (piano roll).
+        flp.score.addNote(new_note) 

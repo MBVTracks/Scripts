@@ -1,22 +1,17 @@
 import flpianoroll as flp
 
 #Ventana.
-def createDialog():
+def createDialog() -> flp.ScriptDialog:
     #Titulo y descripcion de la ventana.
     form = flp.ScriptDialog('Chords Inversion', 'Switch every note of the chord by inversion.')
 
     #Knob.
     form.AddInputKnobInt('Inv', 0, -4, 4, 0)
+
     return form
 
-def apply(form):
-    #Obtiene el total de notas del piano roll.
-    total_notes = flp.score.noteCount
-
-    notes = []
-
-    #Obtiene el valor del knob.
-    inversion = form.GetInputValue('Inv')
+def apply(form) -> None:
+    total_notes, notes, inversion = values(form)
 
     #Recorre las notas del piano roll.
     for i in range(total_notes):
@@ -25,14 +20,26 @@ def apply(form):
         if(note.selected):
             notes.append(note)
 
-    #Aplica el tipo de inversión.
-    if(inversion > 0):
-        for j in range(inversion):
-            notes.sort(key=lambda n: n.number)
-            notes[0].number += 12
-    elif(inversion < 0):
-        for z in range(abs(inversion)):
-            notes.sort(key=lambda n: n.number)
-            notes[-1].number -= 12
+    if len(notes) > 0:
+        #Aplica el tipo de inversión.
+        if(inversion > 0):
+            for j in range(inversion):
+                notes.sort(key=lambda n: n.number)
+                notes[0].number += 12
+        elif(inversion < 0):
+            for z in range(abs(inversion)):
+                notes.sort(key=lambda n: n.number)
+                notes[-1].number -= 12
+
+def values(form : flp.ScriptDialog) -> tuple[int, list, int]:
+    #Obtiene el total de notas del piano roll.
+    total_notes = flp.score.noteCount
+
+    notes = []
+
+    #Obtiene el valor del knob.
+    inversion = form.GetInputValue('Inv')
+
+    return total_notes, notes, inversion
                         
     

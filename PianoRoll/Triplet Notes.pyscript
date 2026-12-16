@@ -1,34 +1,59 @@
 import flpianoroll as flp
 
-notes_to_split = []
-notes_to_delete = []
-total_notes = flp.score.noteCount
+def apply() -> None:
+    delete_notes()
 
-#Recorre las notas del piano roll.
-for i in range(total_notes):
-    note = flp.score.getNote(i)
+def values() -> tuple[list, list, int]:
+    notes_to_split = []
+    notes_to_delete = []
+    total_notes = flp.score.noteCount
 
-    #Añade a la lista las notas seleccionadas unicamente.
-    if(note.selected):
-        notes_to_split.append(note)
-        notes_to_delete.append(i)
+    return notes_to_split, notes_to_delete, total_notes
 
-#Recorre el listado de las notas seleccionadas y las divide en 3.
-for note in notes_to_split:
-    new_duration = note.length // 3
+def fill_list() -> tuple[list, list]:
+    notes_to_split, notes_to_delete, total_notes = values()
 
-    for j in range(3):
-        #Se crea una nota nueva.
-        new_note = flp.Note()
-        #Se le pasa los atributos de la nota seleccionada anteriormente.
-        new_note.number = note.number
-        new_note.velocity = note.velocity
-        new_note.length = new_duration
-        new_note.time = note.time + (j * new_duration)
-        #Se añade al score.
-        flp.score.addNote(new_note)
+    #Recorre las notas del piano roll.
+    for i in range(total_notes):
+        note = flp.score.getNote(i)
 
-#Recorre el listado de las notas seleccionadas para borrar.
-for z in reversed(notes_to_delete):
-    #Borra la nota por el indice recorrido.
-    flp.score.deleteNote(z)
+        #Añade a la lista las notas seleccionadas unicamente.
+        if(note.selected):
+            notes_to_split.append(note)
+            notes_to_delete.append(i)
+
+    return notes_to_split, notes_to_delete
+
+def triplet() -> list:
+    notes_to_split, notes_to_delete = fill_list()        
+
+    #Recorre el listado de las notas seleccionadas y las divide en 3.
+    for note in notes_to_split:
+        new_duration = note.length // 3
+
+        for j in range(3):
+            #Se crea una nota nueva.
+            new_note = flp.Note()
+            #Se le pasa los atributos de la nota seleccionada anteriormente.
+            new_note.selected = True
+            new_note.number = note.number
+            new_note.velocity = note.velocity
+            new_note.time = note.time + (j * new_duration)
+
+            if j == 2:
+                new_note.length = note.length - (new_duration * 2)
+            else:
+                new_note.length = new_duration
+
+            #Se añade al score.
+            flp.score.addNote(new_note)
+
+    return notes_to_delete        
+
+def delete_notes() -> None:
+    notes_to_delete = triplet()
+    
+    #Recorre el listado de las notas seleccionadas para borrar.
+    for z in reversed(notes_to_delete):
+        #Borra la nota por el indice recorrido.
+        flp.score.deleteNote(z)

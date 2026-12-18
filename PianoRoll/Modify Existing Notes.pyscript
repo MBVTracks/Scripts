@@ -1,0 +1,35 @@
+import flpianoroll as flp
+
+def createDialog() -> flp.ScriptDialog:
+    form = flp.ScriptDialog('Modify existing notes', '')
+
+    form.AddInputKnobInt('Transpose', 0, -24, 24)
+    form.AddInputKnobInt('Time Shift', 0, -8, 8)
+
+    return form
+
+def apply(form) -> None:
+    #Calcula el valor de medio tiempo.
+    half_beat = flp.score.PPQ // 2
+
+    #Obtiene los valores de los knobs.
+    transpose = form.GetInputValue('Transpose')
+    time_shift = form.GetInputValue('Time Shift')
+
+    #Recorre el listado de todas las notas del piano roll de manera inversa.
+    for i in reversed(range(flp.score.noteCount)):
+        #Obtiene cada nota.
+        note = flp.score.getNote(i)
+        #Suma al atributo de altura, la nueva altura dada ('transpose').
+        note.number += transpose
+        #Mueve a traves de medios tiempos las notas (time_shift * half_beat). 
+        note.time += time_shift * half_beat
+
+        #Si todo se mueve dentro de los limites, borra las notas anteriores.
+        if note.number < 0 or note.number > 131 or note.time < 0:
+            flp.score.deleteNote(i)
+            
+
+            
+
+

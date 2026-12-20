@@ -1,0 +1,9 @@
+import flpianoroll as flp
+
+total_notes = flp.score.noteCount
+fuse = flp.score.PPQ // 4
+
+for short_note in reversed(range(total_notes)):
+    note = flp.score.getNote(short_note)
+    if note.length < fuse:
+        flp.score.deleteNote(short_note)

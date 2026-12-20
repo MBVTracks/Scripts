@@ -1,0 +1,33 @@
+import flpianoroll as flp
+
+notes = []
+total_notes = flp.score.noteCount
+
+for i in range(total_notes):
+    note = flp.score.getNote(i)
+
+    if note.selected:
+        notes.append(note)
+
+if len(notes) > 0:
+    start_time = notes[0].time
+    end_time = 0
+
+    for note in notes:
+        if note.time <= start_time:
+            start_time = note.time
+        if (note.time + note.length) > end_time:
+            end_time = note.time + note.length
+
+    selection_length = end_time - start_time
+
+    for note in notes:
+        new_note = flp.Note()
+        new_note.number = note.number
+        new_note.length = note.length
+        new_note.velocity = note.velocity
+        new_note.time = note.time + selection_length
+        new_note.pan = note.pan   
+                    
+        flp.score.addNote(new_note)     
+

@@ -1,0 +1,14 @@
+import flpianoroll as flp
+
+#Crea una nota nueva.
+note = flp.Note()
+#Tesitura de la nota (60 = C5)
+note.number = 60
+#Tiempo en el que se inicia la nota.
+note.time = 0
+#Duracion de la nota (PPQ es esquivalente a una negra).
+length = flp.score.PPQ
+note.length = length
+
+#Añade la nota al score (piano roll).
+flp.score.addNote(note)

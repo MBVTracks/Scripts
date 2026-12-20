@@ -1,0 +1,16 @@
+import flpianoroll as flp
+
+notes = []
+total_notes = flp.score.noteCount
+
+#Recorre el total de notas del piano roll.
+for i in range(total_notes):
+    note = flp.score.getNote(i)
+
+    #Agrega a la lista 'notes', solo aquellas notas que han sido seleccionadas.
+    if note.selected:
+        notes.append(note)
+
+#Recorre la lista y procede a aplicar el efecto Stacatto (picado), que es acortar la nota.
+for note in notes:
+        note.length = max(1, note.length // 2)

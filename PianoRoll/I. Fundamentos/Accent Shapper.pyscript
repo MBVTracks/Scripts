@@ -1,0 +1,40 @@
+import flpianoroll as flp
+
+def createDialog() -> flp.ScriptDialog:
+    form = flp.ScriptDialog('Accent Shaper', 'Apply dynamic to the notes!')
+
+    form.AddInputKnobInt('Accent Entry', 4, 2, 8) #Valor inicial, minimo, maximo.
+    form.AddInputKnob('Boost', 0.2, 0.0, 0.5) #Valor inicial, minimo, maximo.
+    
+    return form
+
+def apply(form) -> None:
+    notes = []
+    total_notes = flp.score.noteCount #Total de notas escritas en el piano roll.
+
+    #Recorre todas las notas y añade al listado 'notes' solo las que se han seleccionado.
+    for i in range(total_notes):
+        note = flp.score.getNote(i)
+        if note.selected:
+            notes.append(note)
+
+    #Ordena el listado.
+    if len(notes) > 1:
+        notes.sort(key=lambda n: n.time)
+
+    #Obtiene los valores de los knobs.
+    step = form.GetInputValue('Accent Entry')
+    boost = form.GetInputValue('Boost')
+
+    #Recorre las notas.
+    for j in range(len(notes)):
+        #Si es un golpe fuerte suma el boost.
+        if j % step == 0:
+            new_vel = notes[j].velocity + boost
+        #Si no es un golpe fuerte, lo resta.
+        else:
+            new_vel = notes[j].velocity - boost
+        
+        #Permite que no se salga del rango de los valores que tiene el velocity (0.0 - 1.0).
+        notes[j].velocity = max(0.0, min(1.0, new_vel))
+    

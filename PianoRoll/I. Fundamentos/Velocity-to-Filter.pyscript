@@ -1,0 +1,43 @@
+import flpianoroll as flp
+
+#Ajusta automáticamente la frecuencia de corte del filtro de cada nota (note.fcut) en proporción directa a su fuerza de golpeo (note.velocity), 
+#además permite dar un toque de resonancia (note.fres).
+
+def createDialog() -> flp.ScriptDialog:
+    form = flp.ScriptDialog('Velocity to Filter', 'Add more brigth to your notes.')
+
+    form.AddInputKnob('Filter Depth', 0.5, 0.0, 1.0)
+    form.AddInputKnob('Resonance', 0.5, 0.0, 1.0)
+    
+    return form
+
+def apply(form) -> None:
+    notes = []
+    total_notes = flp.score.noteCount
+
+    depth = form.GetInputValue('Filter Depth')
+    res = form.GetInputValue('Resonance')
+
+    #Se recorre el total de notas del piano roll para guardar en la lista solo las que son seleccionadas.
+    for i in range(total_notes):
+        note = flp.score.getNote(i)
+
+        if note.selected:
+            notes.append(note)
+
+    #Condicion de respaldo. Si no se selecciona ninguna nota, actua sobre todas las notas del piano roll.
+    if len(notes) == 0:
+        for j in range(total_notes):
+            notes.append(flp.score.getNote(j))
+
+    #Recorre la lista 'notes'.
+    for note in notes:
+        #Se establece el corte del filtro.
+        new_fcut = 0.5 + ((note.velocity - 0.5) * depth)
+        #Se establece el limite del filtro (entre 0 como minimo y 1 como maximo).
+        limit_fcut = max(0, min(1, new_fcut))
+        #Se igualan a los atributos 'fcut' (corte del filtro) y 'fres' (filtro de resonancia).
+        note.fcut = limit_fcut
+        note.fres = res
+
+            

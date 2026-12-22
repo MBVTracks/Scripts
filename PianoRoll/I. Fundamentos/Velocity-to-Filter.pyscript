@@ -1,7 +1,7 @@
 import flpianoroll as flp
 
 #Ajusta automáticamente la frecuencia de corte del filtro de cada nota (note.fcut) en proporción directa a su fuerza de golpeo (note.velocity), 
-#además permite dar un toque de resonancia (note.fres).
+#además permite dar un toque de resonancia (note.fres). Este script tiene más utilidad en Vsts como FLEX, 3xOsc y Sytrus.
 
 def createDialog() -> flp.ScriptDialog:
     form = flp.ScriptDialog('Velocity to Filter', 'Add more brigth to your notes.')

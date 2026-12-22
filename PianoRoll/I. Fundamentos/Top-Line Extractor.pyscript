@@ -1,0 +1,22 @@
+import flpianoroll as flp
+
+#Diccionario clave-valor.
+top_notes = {} #Clave: tiempo en que comienza la nota (time) - Valor: altura de una nota (number)
+total_notes = flp.score.noteCount
+
+for i in range(total_notes):
+    note = flp.score.getNote(i)
+    
+    #Si este tiempo aún no está registrado en el diccionario, o si la altura de esta nota
+    #es mayor que la altura máxima guardada hasta ahora para ese mismo tiempo,
+    #se guarda/actualiza esta nueva altura como la más aguda.
+    if note.time not in top_notes or note.number > top_notes[note.time]:
+        top_notes[note.time] = note.number
+
+#Se recorre de manera inversa y por cada nota que se obtiene.
+for j in reversed(range(flp.score.noteCount)):
+    note = flp.score.getNote(j)
+
+    #Se comprueba si es menor la altura a la establecida ya en el diccionario. De ser así se borra.
+    if note.number < top_notes[note.time]:
+        flp.score.deleteNote(j)

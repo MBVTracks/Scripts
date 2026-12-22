@@ -1,1 +1,40 @@
 import flpianoroll as flp
+
+def createDialog() -> flp.ScriptDialog:
+    form = flp.ScriptDialog('Pitch to pan', 'Simple panning tool.')
+    form.AddInputKnob('Spread', 0.5, 0.0, 1.0)
+
+    return form
+
+def apply(form) -> None:
+    notes = []
+    total_notes = flp.score.noteCount
+
+    for i in range(total_notes):
+        note = flp.score.getNote(i)
+        notes.append(note)
+
+    spread = form.GetInputValue('Spread')
+
+    #Si el total de la lista 'notes', es mayor de 1:
+    if len(notes) > 1:
+        max_pitch = notes[0].number #Variable para declarar la nota con la afinacion mas alta.
+        min_pitch = notes[0].number #Variable para declarar la nota con la afinacion mas baja.
+        #Se recorre la lista de 'notes' y se asignan los valores de las variables.
+        for note in notes:    
+            if (note.number < min_pitch):
+                min_pitch = note.number
+            elif (note.number > max_pitch):
+                max_pitch = note.number
+
+        #Se comprueba la afinacion de las variables.
+        if max_pitch > min_pitch:
+            #Si las afinaciones son correctas se vuelve a recorrer la lista.
+            for note in notes:
+                #Se calcula el ratio de la nota, que es la intensidad de señal enviada entre los canales izquierdo (L) y derecho (R).
+                ratio = (note.number - min_pitch) / (max_pitch - min_pitch)
+                #Con el ratio se calcula el offset ('compensacion'), que es cuanto se atenua el volumen cuando está en el centro. Con esto se evita 
+                #que suene más fuerte que cuando se envia a cada lado del canal (L/R).
+                offset = ((ratio * 2) - 1) * (spread * 0.5)
+                #Se iguala al atributo de la nota.pan.
+                note.pan = 0.5 + offset

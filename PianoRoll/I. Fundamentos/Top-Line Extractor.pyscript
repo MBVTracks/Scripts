@@ -1,7 +1,7 @@
 import flpianoroll as flp
 
 #Diccionario clave-valor.
-top_notes = {} #Clave: tiempo en que comienza la nota (time) - Valor: altura de una nota (number)
+top_notes = {} #Clave: tiempo en que comienza la nota (time) - Valor: altura de una nota (number). Altura x tiempo que ocupa la nota.
 total_notes = flp.score.noteCount
 
 for i in range(total_notes):

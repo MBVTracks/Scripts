@@ -1,0 +1,52 @@
+import flpianoroll as flp
+
+#Recoger las notas del Piano Roll, agruparlas por acordes según el instante en el que empiezan (note.time)
+#y ordenar esos instantes de izquierda a derecha.
+
+#Diccionario clave-valor.
+chords = {} #Clave: tiempo que comienza la nota (time) - Valor: lista de notas.
+total_notes = flp.score.noteCount
+
+for i in range(total_notes):
+    note = flp.score.getNote(i)
+
+    if note.selected:
+        if note.time not in chords:
+            chords[note.time] = []
+
+        chords[note.time].append(note)
+
+#Extrae todas las claves del diccionario ordenadas de menor a mayor.
+sorted_times = sorted(chords.keys())
+
+#Si el listado de acordes en 'sorted_time' es mayor a 1, eso significa que hay almenos 2 acordes para enlazar.
+if len(sorted_times) > 1:
+    #Se recorre la lista pero desde el 2do elemento para compararlo con el acorde anterior y así sucesivamente.
+    for j in range(1, len(sorted_times)):
+        #Se obienen los acordes, el anterior y el actual.
+        prev_chord = chords[sorted_times[j - 1]]
+        current_chord = chords[sorted_times[j]]
+
+        #Se calcula la altura de las notas de los acordes precedentes a los actuales mediante la suma del atributo 'number'.
+        total = 0
+
+        for z in prev_chord:
+            total += z.number
+
+        #Cuando ya se tiene la altura de todos de las notas, se calcula la media.
+        avg_pitch = total / len(prev_chord)
+
+        #Recorre cada nota del acorde actual.
+        for x in current_chord:
+            #Se crea una version de la nota en distintas octavas. Se declara de estas tres opciones una 'ganadora' provisional.
+            options = [x.number -12, x.number, x.number + 12]
+            best_pitch = x.number
+
+            #Se recorre cada 'opt', desde 0 hasta 131 para saber si esta dentro del piano roll y los valores absolutos (abs), miden cuantos
+            #semitonos de distancia hay entre las dos notas, sin importar si una esta por encima o por debajo.
+            for opt in options:
+                if(0 <= opt <= 131 and abs(opt - avg_pitch ) < abs(best_pitch - avg_pitch)):
+                    best_pitch = opt
+
+            #Asigna el valor ganador guardado en 'best_pitch' al atributo 'number' de la nota 'x' actual (x hace de nota).
+            x.number = best_pitch

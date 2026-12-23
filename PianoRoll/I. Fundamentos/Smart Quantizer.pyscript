@@ -1,0 +1,34 @@
+import flpianoroll as flp
+
+total_notes = flp.score.noteCount
+max_time = 0
+notes = []
+
+for i in range(total_notes):
+    note = flp.score.getNote(i)
+    notes.append(note)
+
+    #Cuenta el inicio y la duracion de la nota para encontrar el ultimo tick del piano roll.
+    if note.time + note.length > max_time:
+        max_time = note.time + note.length
+
+#Determina cuanto se va a ajustar el tamaño de la rejilla (PPQ // 4 equivale a una semi-corchea).
+step = flp.score.PPQ // 4  
+
+#Recorre cada nota para buscar su rejilla más cercana.
+for note in notes:
+    best_mark = 0 #Marca ganadora provisional (empieza en el tick 0).
+
+    #Recorre todas las marcas de semicorchea desde 0 hasta el final de la partitura.
+    for mark in range(0, max_time + step, step):
+        #Compara la distancia absoluta (sin signos negativos) entre el tiempo en que comienza la nota y la marca actual
+        #frente a la diferencia que tenia con la mejor marca guardada hasta ahora. De ser mas bajo el resultado de la marca actual,
+        #se añade a 'best_mark'.
+        if(abs(note.time - mark) < abs(note.time - best_mark)):
+            best_mark = mark
+
+    #Mueve el inicio de la nota (time) a la marca de rejilla más cercana encontrada.
+    note.time = best_mark
+            
+
+

@@ -1,0 +1,26 @@
+import flpianoroll as flp
+
+total_notes = flp.score.noteCount
+tick = flp.score.PPQ // 6 #Cada tick se inicializa a una semi-corchea.
+chords = {} #Diccionario clave-valor. Clave: 'time' , valor: 'note'.
+
+for i in range(total_notes):
+    note = flp.score.getNote(i)
+
+    #Si el 'time' de la nota no se encuenta en el diccionario, inicializa el valor a una lista, que sera de notas.
+    if note.time not in chords:
+        chords[note.time] = []
+
+    #Añade nota a la lista de valores.
+    chords[note.time].append(note)
+
+#Recorre el diccionario y ordena las notas (valor) que hay en ese tiempo. 
+for time in chords:
+    chords[time].sort(key=lambda n: n.number)
+
+    #Recorre la longitud de las notas que hay en el acorde.
+    for j in range(len(chords[time])):
+        #Suma al inicio de la nota (chords[time][j].time), un retardo progresivo (tick * j) para que cada nota suene un poco más tarde que la anterior.
+        chords[time][j].time += tick * j
+
+
